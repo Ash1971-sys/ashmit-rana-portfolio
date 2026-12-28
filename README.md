@@ -13,7 +13,9 @@ npm ci
 npm run dev
 ```
 
-Run `npm run build` to generate the static site in `dist/`. Use `npm run preview` to test that build locally.
+Run `npm run build` to generate the static site in `dist/`. The build checks the initial HTML, card assets and compressed JavaScript size. Use `npm run preview` to test that build locally.
+
+Vercel builds the production site from `main` in this repository.
 
 ## Editing the site
 
