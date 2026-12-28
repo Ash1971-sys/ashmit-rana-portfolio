@@ -3,6 +3,7 @@ import { renderSection, updateProject, flipCard } from './pages.js'
 
 const $ = selector => document.querySelector(selector)
 const dialog=$('dialog'), wheel=$('.wheel'), nav=$('nav')
+const indicator=wheel.querySelector('span')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let index=0, angle=-40, audio, sound=false, activeProject=0
 const wrap=(n,length)=>(n%length+length)%length
@@ -37,12 +38,15 @@ $('.sound').onclick=()=>{
 }
 
 function select(n){
-  index=wrap(n,sections.length)
+  const next=wrap(n,sections.length)
+  indicator.style.transform='rotate('+angle+'deg)'
+  if(index===next)return
+  nav.children[index].setAttribute('aria-current','false')
+  index=next
+  nav.children[index].setAttribute('aria-current','true')
   nav.style.setProperty('--pos',index*100+'%')
-  ;[...nav.children].forEach((button,i)=>button.setAttribute('aria-current',i===index))
   $('#counter').textContent='0'+(index+1)+' / 0'+sections.length
   $('.track i').style.transform='translateX('+index*100+'%)'
-  wheel.style.setProperty('--angle',angle+'deg')
 }
 function press(key){
   const el=$('[data-key="'+key+'"]')
@@ -184,7 +188,9 @@ window.addEventListener('keydown',e=>{
 // Sample the wheel center once per gesture. Coalesce high-rate pointer events.
 let drag=null, wheelFrame=0
 function pointerAngle(e){
-  return Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx)*180/Math.PI
+  const x=e.clientX-drag.cx, y=e.clientY-drag.cy
+  // A tiny movement at the axle shouldn't spin the wheel or swallow a tap.
+  return x*x+y*y<36 ? null : Math.atan2(y,x)*180/Math.PI
 }
 wheel.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0)return
@@ -200,11 +206,12 @@ function turnWheel(){
   if(steps){
     drag.delta-=steps*32
     browse(steps,false)
-  }else wheel.style.setProperty('--angle',angle+'deg')
+  }else indicator.style.transform='rotate('+angle+'deg)'
 }
 wheel.onpointermove=e=>{
   if(!drag||!wheel.hasPointerCapture(e.pointerId))return
   const next=pointerAngle(e)
+  if(next===null||drag.last===null){drag.last=next;return}
   const diff=wrap(next-drag.last+180,360)-180
   drag.delta+=diff
   drag.last=next
@@ -233,13 +240,17 @@ $('.device').addEventListener('wheel',e=>{
 
 // Keep the wheel under the pointer while dragging. Dampen tilt when at rest.
 const stage=$('.stage'), device=$('.device')
-let bounds,frame,rx=0,ry=0,tx=0,ty=0
-function tilt(){
-  rx+=(tx-rx)*.14
-  ry+=(ty-ry)*.14
+let bounds,frame,rx=0,ry=0,tx=0,ty=0,lastFrame=0
+function tilt(now){
+  // Use elapsed time so the damping feels consistent on 60 and 120 Hz screens.
+  const dt=lastFrame ? Math.min(50,now-lastFrame) : 16
+  lastFrame=now
+  const blend=1-Math.exp(-dt/80)
+  rx+=(tx-rx)*blend
+  ry+=(ty-ry)*blend
   device.style.transform='perspective(460cqw) rotateX('+(10+rx)+'deg) rotateY('+(14+ry)+'deg) rotateZ(-8deg)'
   if(Math.abs(tx-rx)+Math.abs(ty-ry)>.025)frame=requestAnimationFrame(tilt)
-  else frame=0
+  else frame=lastFrame=0
 }
 stage.onpointermove=e=>{
   if(reduced.matches||e.pointerType!=='mouse'||innerWidth<=760||e.buttons)return
@@ -256,6 +267,6 @@ stage.onpointerleave=()=>{
 window.addEventListener('resize',()=>{
   bounds=null
   cancelAnimationFrame(frame)
-  frame=rx=ry=tx=ty=0
+  frame=lastFrame=rx=ry=tx=ty=0
   device.style.transform=''
 })

@@ -65,7 +65,17 @@ nav button:focus-visible{outline-offset:-1px}
 .sticker b{font:700 6cqw Arial}
 .speaker{width:33cqw;height:7.5cqw;display:flex;justify-content:space-between;transform:skew(-16deg)}
 .speaker i{background:#484845;width:1.75cqw;box-shadow:inset .38cqw .8cqw .4cqw #222,0 .4cqw .4cqw white;border-radius:1cqw}
-.hint{position:absolute;right:112%;top:78%;width:max-content;font:500 clamp(22px,8.4cqw,45px) Caveat,cursive;rotate:-10deg;pointer-events:none}
-.hint svg{display:block;width:32cqw;margin:-7cqw -24cqw 0 auto;rotate:2deg}
-@media(max-width:1100px){.hint{top:82%;right:110%}.hint svg{rotate:-14deg}}
+.hint{position:absolute;right:112%;top:78%;width:clamp(72px,26cqw,136px);rotate:-10deg;pointer-events:none}
+.hint .lettering{display:block;width:100%}
+.hint svg:last-child{display:block;width:32cqw;margin:-5cqw -24cqw 0 auto;rotate:2deg}
+@media(max-width:1100px){.hint{top:82%;right:110%}.hint svg:last-child{rotate:-14deg}}
 @media(max-width:760px){.hint{display:none}.device,.shadow{transform:perspective(460cqw) rotateX(7deg) rotateY(10deg) rotateZ(-6deg)}}
+
+/* Keep the five screen rows tappable even when the rest of the player scales down. */
+@media(max-width:1000px){
+ .stage{--row:27px;--menu-height:calc(5 * var(--row));height:calc(1.065 * var(--size) + var(--menu-height))}
+ .bezel{height:calc(27.5cqw + var(--menu-height))}
+ nav button{height:var(--row);font-size:6cqw}
+ .dial-frame{top:calc(46.5cqw + var(--menu-height))}
+ .keys{top:calc(48.8cqw + var(--menu-height))}
+}

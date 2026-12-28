@@ -19,6 +19,21 @@ export default defineConfig({
           .replace('<!--qr-->','<img alt="LinkedIn QR code" src="'+qr+'">')
       }
     }
+  }, {
+    name: 'inline-portfolio-css',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        // The whole site is one document. Use the final CSS with Vite's asset URLs.
+        return html.replace(/<link rel="stylesheet"[^>]*href="\/([^"]+\.css)"[^>]*>/g,
+          (tag, path) => {
+            const css = bundle[path]
+            if (css?.type !== 'asset') throw new Error('Missing stylesheet '+path)
+            return '<style>'+css.source+'</style>'
+          })
+      }
+    }
   }],
   build: { modulePreload: { polyfill: false } }
 })

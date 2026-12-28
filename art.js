@@ -24,15 +24,24 @@ export function letters(word, startY = 0) {
   return cells
 }
 
-// Three static paths keep the rounded pixels without scheduling a paint per cell.
+// Reuse a single tile per color, drawing only the runs of lit pixels.
 export function wordmark(){
   const groups = [letters('ASHMIT'), letters('RANA',11), letters('.',11).map(([x,y])=>[x+32,y])]
   const colors = ['#30251f','#ed620b','#ffab21']
+  const tiles=colors.map((fill,i)=>
+    '<pattern id="tile'+i+'" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="9.15" height="9.15" rx="1.2" fill="'+fill+'"/></pattern>'
+  )
   const paths = groups.map((cells,i)=>{
-    const d=cells.map(([x,y])=>'M'+(x*10+1.2)+' '+y*10+'h6.75q1.2 0 1.2 1.2v6.75q0 1.2-1.2 1.2h-6.75q-1.2 0-1.2-1.2v-6.75q0-1.2 1.2-1.2Z').join('')
-    return '<path fill="'+colors[i]+'" d="'+d+'"/>'
+    const runs=[]
+    for(const [x,y] of cells){
+      const last=runs.at(-1)
+      if(last && last.y===y && last.x+last.width===x) last.width++
+      else runs.push({x,y,width:1})
+    }
+    const d=runs.map(({x,y,width})=>'M'+x*10+' '+y*10+'h'+width*10+'v10H'+x*10+'Z').join('')
+    return '<path fill="url(#tile'+i+')" d="'+d+'"/>'
   })
-  return '<svg viewBox="0 0 440 210" aria-hidden="true">'+paths.join('')+'</svg>'
+  return '<svg viewBox="0 0 440 210" aria-hidden="true"><defs>'+tiles.join('')+'</defs>'+paths.join('')+'</svg>'
 }
 export const sections=['About me','Projects','Skills','Business card','Contact']
 export const linkedin='https://www.linkedin.com/in/ashmit-rana-43351628b/'
